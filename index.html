@@ -88,17 +88,26 @@ const som=(()=>{let ac,on=guarda.le('sp-som')!='0';const n=(q,f,d,g,tp='sine',f2
  /* batida de tecla: ruído curto filtrado. grave: onda rica em harmônicos, para o alto-falante do celular também mostrar o peso */
  const ruido=(d,f,g)=>{if(!ac||!on)return;const t=ac.currentTime,m=ac.createBuffer(1,ac.sampleRate*d|0,ac.sampleRate),x=m.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*(1-i/x.length)**3;const o=ac.createBufferSource(),q=ac.createBiquadFilter(),v=ac.createGain();o.buffer=m;q.type='bandpass';q.frequency.value=f;q.Q.value=1.2;v.gain.value=g;o.connect(q).connect(v).connect(ac.destination);o.start(t)};
  const grave=(f,f2,d,g)=>{if(!ac||!on)return;const t=ac.currentTime,o=ac.createOscillator(),q=ac.createBiquadFilter(),v=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);q.type='lowpass';q.frequency.setValueAtTime(520,t);q.frequency.exponentialRampToValueAtTime(140,t+d);v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(g,t+.02);v.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(q).connect(v).connect(ac.destination);o.start(t);o.stop(t+d+.03)};
- /* música: quatro acordes em ré menor, um compasso por vez, com eco. Durante o jogo entra um pulso, e no texto digitado ela abaixa */
- let toca=guarda.le('sp-musica')!='0',bus=null,prox=0,comp=0;const VOL=1,hz=m=>440*2**((m-69)/12),AC=[[50,57,62,65],[46,58,62,65],[43,58,62,67],[45,57,61,64]],MEL=[[74,77,81],[74,77,82],[74,79,82],[73,76,81]];
- const nota=(m,t,d,g,tp,ata,f)=>{const o=ac.createOscillator(),v=ac.createGain(),q=ac.createBiquadFilter();o.type=tp;o.frequency.value=hz(m);o.detune.value=Math.random()*12-6;q.type='lowpass';q.frequency.value=f;v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(g,t+ata);if(ata>1){v.gain.setValueAtTime(g,t+d-2);v.gain.linearRampToValueAtTime(.0001,t+d)}else v.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(q).connect(v).connect(bus);o.start(t);o.stop(t+d+.05)};
- const volume=()=>{if(bus)bus.gain.setTargetAtTime(!toca?.0001:parar?VOL*.55:VOL,ac.currentTime,.35)};
+ /* música: quatro acordes em ré menor, um compasso por vez, com eco. No texto digitado ela abaixa. Nas perguntas, os mesmos acordes ganham baixo, notas rápidas e batida, que entram aos poucos */
+ let toca=guarda.le('sp-musica')!='0',bus=null,calma=null,tensa=null,prox=0,comp=0,cj=0;const VOL=1,hz=m=>440*2**((m-69)/12),AC=[[50,57,62,65],[46,58,62,65],[43,58,62,67],[45,57,61,64]],MEL=[[74,77,81],[74,77,82],[74,79,82],[73,76,81]];
+ const nota=(m,t,d,g,tp,ata,f,onde=calma)=>{const o=ac.createOscillator(),v=ac.createGain(),q=ac.createBiquadFilter();o.type=tp;o.frequency.value=hz(m);o.detune.value=Math.random()*12-6;q.type='lowpass';q.frequency.value=f;v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(g,t+ata);if(ata>1){v.gain.setValueAtTime(g,t+d-2);v.gain.linearRampToValueAtTime(.0001,t+d)}else v.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(q).connect(v).connect(onde);o.start(t);o.stop(t+d+.05)};
+ const jogando=()=>document.body.className=='jogo',vai=(p,v,q)=>{if(p.alvo!==v){p.alvo=v;p.gain.setTargetAtTime(v,ac.currentTime,q)}};
+ const volume=()=>{if(bus){vai(bus,!toca?.0001:parar?VOL*.55:VOL,.35);vai(tensa,jogando()?1:.0001,jogando()?1.2:.3);vai(calma,jogando()?.55:1,.8)}};
+ const bumbo=(t,g)=>{const o=ac.createOscillator(),v=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(48,t+.12);v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.0001,t+.22);o.connect(v).connect(tensa);o.start(t);o.stop(t+.25)};
+ let chiado=null;const prato=(t,g)=>{if(!chiado){chiado=ac.createBuffer(1,ac.sampleRate*.05|0,ac.sampleRate);const x=chiado.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*(1-i/x.length)**4}const o=ac.createBufferSource(),q=ac.createBiquadFilter(),v=ac.createGain();o.buffer=chiado;q.type='highpass';q.frequency.value=5200;v.gain.value=g;o.connect(q).connect(v).connect(tensa);o.start(t)};
+ /* 16 passos por compasso. A cada 8 compassos, um respiro sem batida, para não cansar */
+ const tensao=(i,t)=>{const p=.23,a=AC[i],folga=cj%8==7,at=[a[1],a[2],a[3],a[1]+12,a[3],a[2]];
+  [0,3,6,8,11,14].forEach((x,k)=>nota(a[0]+(k==5?12:0),t+x*p,.3,k%3?.055:.085,'sawtooth',.008,520,tensa));
+  if(cj>0)for(let x=0;x<16;x++)if(!folga||x%4==0)nota(at[(x*(cj%4>1?5:1))%6]+12,t+x*p,.2,x%4?.034:.055,'square',.005,1500,tensa);
+  if(cj>1&&!folga)for(let x=2;x<16;x+=4)prato(t+x*p,.07);
+  if(cj>1&&!folga)for(let x=0;x<16;x+=4)bumbo(t+x*p,x%8?.1:.15);cj++};
  const agenda=()=>{volume();if(!toca||ac.state!='running')return;if(prox<ac.currentTime)prox=ac.currentTime+.15;
-  while(prox<ac.currentTime+1.6){const T=.46,i=(comp>>1)%4,t=prox,jogo=document.body.className=='jogo';
+  while(prox<ac.currentTime+1.6){const T=.46,i=(comp>>1)%4,t=prox,jogo=jogando();
    if(comp%2==0)AC[i].forEach((m,k)=>nota(m,t,T*19,k?.034:.05,k?'sawtooth':'triangle',1.6,k?620:400));
    const m=MEL[i],tem=comp%4==3?[0,3,6]:comp%2?[2,5]:[0,4];tem.forEach((x,k)=>nota(m[(k+comp)%3],t+x*T,1.7,.06,'triangle',.015,2600));
-   if(jogo)for(let x=0;x<8;x+=2)nota(AC[i][0]+12,t+x*T,.34,.07,'triangle',.01,700);
+   if(jogo)tensao(i,t);else cj=0;
    prox+=T*8;comp++}};
- const musica=()=>{if(bus)return;bus=ac.createGain();bus.gain.value=.0001;const e=ac.createDelay(1),fb=ac.createGain(),w=ac.createGain();e.delayTime.value=.69;fb.gain.value=.38;w.gain.value=.35;bus.connect(ac.destination);bus.connect(e);e.connect(fb).connect(e);e.connect(w).connect(ac.destination);agenda();setInterval(agenda,400)};
+ const musica=()=>{if(bus)return;bus=ac.createGain();bus.gain.value=.0001;calma=ac.createGain();tensa=ac.createGain();tensa.gain.value=.0001;calma.connect(bus);tensa.connect(bus);const e=ac.createDelay(1),fb=ac.createGain(),w=ac.createGain();e.delayTime.value=.69;fb.gain.value=.38;w.gain.value=.35;bus.connect(ac.destination);bus.connect(e);e.connect(fb).connect(e);e.connect(w).connect(ac.destination);agenda();setInterval(agenda,400)};
  const bm=$('musica'),pm=()=>bm.textContent=toca?'Música ligada':'Música desligada';pm();bm.onclick=()=>{toca=!toca;guarda.poe('sp-musica',toca?'1':'0');pm();if(bus)agenda()};
  document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
  const b=$('som'),pinta=()=>b.textContent=on?'Sons ligados':'Sons desligados';pinta();b.onclick=()=>{on=!on;guarda.poe('sp-som',on?'1':'0');pinta();if(on)n(0,520,.12,.1)};
