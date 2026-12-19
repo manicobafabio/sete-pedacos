@@ -6,6 +6,10 @@ Gincana de redes para jogar no celular. São sete desafios curtos, um por dia, q
 
 > A história e as respostas não estão neste repositório. Se você vai jogar, pode ler sem medo.
 
+<p align="center">
+  <img src="docs/tela-desafio.png" alt="Tela de um desafio do Sete Pedaços no celular" width="300">
+</p>
+
 ## Por que existe
 
 A turma entrou de férias, e eu queria que todos voltassem com a matéria fresca. Em vez de uma lista de exercícios, cada desafio é um chamado de suporte: algo parou de funcionar, e o jogador investiga, dá o diagnóstico e escolhe o conserto.
