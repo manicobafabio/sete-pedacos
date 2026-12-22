@@ -2,7 +2,7 @@
 
 Gincana de redes para jogar no celular. São sete desafios curtos, um por dia, que revisam o conteúdo do início de um curso técnico em Redes de Computadores. A cada desafio resolvido, um personagem misterioso se lembra de um trecho da própria história.
 
-**Jogar:** https://manicobafabio.github.io/sete-pedacos (é preciso um código de participante)
+**Jogar:** https://manicobafabio.com.br/sete-pedacos/ (é preciso um código de participante)
 
 > A história e as respostas não estão neste repositório. Se você vai jogar, pode ler sem medo.
 
